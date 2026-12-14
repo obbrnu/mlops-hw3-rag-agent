@@ -1,0 +1,79 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg16
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./nimbus/storage/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./nimbus/storage/schema.sql:/docker-entrypoint-initdb.d/02-schema.sql:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+  seed:
+    build: .
+    image: nimbus
+    command: python -m nimbus.seed
+    profiles: [tools]
+
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - ./data:/app/data:ro
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+
+  domain:
+    build: .
+    image: nimbus
+    command: uvicorn nimbus.api.domain:app --host 0.0.0.0
+
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+
+      TOKEN_ALICE: ${TOKEN_ALICE}
+      TOKEN_ANTON: ${TOKEN_ANTON}
+      TOKEN_OLGA: ${TOKEN_OLGA}
+      TOKEN_BORIS: ${TOKEN_BORIS}
+
+      DOMAIN_WRITE_KEY: ${DOMAIN_WRITE_KEY:?DOMAIN_WRITE_KEY is required}
+
+    ports:
+      - "127.0.0.1:8001:8000"
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          from urllib.request import urlopen
+          urlopen("http://127.0.0.1:8000/health")
+      interval: 5s
+
+
+volumes:
+  postgres_data:
