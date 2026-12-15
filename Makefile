@@ -1,4 +1,4 @@
-.PHONY: up down seed health ps logs embeddings
+.PHONY: up down seed health ps logs embeddings llm
 
 up:
 	docker compose up --build --wait
@@ -27,3 +27,7 @@ logs:
 
 embeddings: .models/bge-m3-q8_0.gguf
 	llama-server --model $< --embeddings --alias bge-m3 --port 8081
+
+llm: .models/qwen3-8b-q4_k_m.gguf
+	echo "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  $<" | shasum -a 256 -c -
+	llama-server --model $< --alias qwen3-8b --port 8082 --reasoning off

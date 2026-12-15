@@ -14,3 +14,5 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 
 COPY nimbus/ nimbus/
+COPY prompts/ prompts/
+COPY conf/ conf/
