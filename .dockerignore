@@ -10,3 +10,6 @@ results
 reports
 
 .DS_Store
+
+.models/
+*.gguf

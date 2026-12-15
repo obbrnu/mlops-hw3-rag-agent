@@ -7,6 +7,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
 
+      EMBEDDING_DIM: ${EMBEDDING_DIM}
+
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./nimbus/storage/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -30,6 +32,15 @@ services:
       PGDATABASE: ${POSTGRES_DB}
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
+
+      EMBEDDING_URL: ${EMBEDDING_URL}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL}
+      EMBEDDING_DIM: ${EMBEDDING_DIM}
+
+      CHUNK_MAX_CHARS: ${CHUNK_MAX_CHARS}
+
+      RETRIEVAL_TOP_K: ${RETRIEVAL_TOP_K}
+      RETRIEVAL_MIN_SCORE: ${RETRIEVAL_MIN_SCORE}
 
     volumes:
       - ./data:/app/data:ro

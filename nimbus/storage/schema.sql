@@ -1,3 +1,5 @@
+\getenv embedding_dim EMBEDDING_DIM
+
 CREATE TABLE IF NOT EXISTS domain.accounts (
     tenant_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -42,3 +44,24 @@ ADD COLUMN IF NOT EXISTS proposal_id UUID;
 
 CREATE UNIQUE INDEX IF NOT EXISTS tickets_user_proposal_idx
 ON domain.tickets (user_id, proposal_id);
+
+
+CREATE TABLE IF NOT EXISTS agent.knowledge_chunks (
+    document_id TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    chunk_id INTEGER NOT NULL,
+
+    title TEXT NOT NULL,
+    chunk_text TEXT NOT NULL,
+    start_char INTEGER NOT NULL,
+    end_char INTEGER NOT NULL,
+
+    scope TEXT NOT NULL CHECK (scope = 'public'),
+    status TEXT NOT NULL CHECK (status = 'current'),
+    source_kind TEXT NOT NULL,
+
+    embedding_model TEXT NOT NULL,
+    embedding VECTOR(:embedding_dim) NOT NULL,
+
+    PRIMARY KEY (document_id, version, chunk_id)
+);
