@@ -2,7 +2,14 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from nimbus.agent.errors import ToolError
-from nimbus.api.schemas import Account, ServiceId, ServiceStatus, Ticket
+from nimbus.api.schemas import (
+    Account,
+    ServiceId,
+    ServiceStatus,
+    Ticket,
+    TicketCreate,
+    TicketDraft,
+)
 
 
 class ToolArgs(BaseModel):
@@ -52,6 +59,7 @@ TOOL_ARGS = {
     "get_account": GetAccountArgs,
     "get_service_status": GetServiceStatusArgs,
     "get_ticket": GetTicketArgs,
+    "prepare_ticket": TicketDraft,
 }
 
 TOOL_RESULTS = {
@@ -59,6 +67,7 @@ TOOL_RESULTS = {
     "get_account": Account,
     "get_service_status": ServiceStatus,
     "get_ticket": Ticket,
+    "prepare_ticket": TicketCreate,
 }
 
 TOOL_DESCRIPTIONS = {
@@ -73,6 +82,9 @@ TOOL_DESCRIPTIONS = {
     ),
     "get_ticket": (
         "Получение информации и текущего статуса обращения пользователя по его идентификатору."
+    ),
+    "prepare_ticket": (
+        "Подготовка черновика обращения в поддержку по просьбе пользователя. Для отправки требуется отдельное подтверждение."
     ),
 }
 
@@ -98,7 +110,7 @@ def _validate(schemas: dict, name: str, data: dict, error_code: str):
         raise ToolError(error_code) from error
 
 
-def validate_tool_args(name: str, arguments: dict) -> ToolArgs:
+def validate_tool_args(name: str, arguments: dict) -> ToolArgs | TicketDraft:
     return _validate(TOOL_ARGS, name, arguments, "invalid_tool_arguments")
 
 

@@ -85,6 +85,38 @@ services:
           urlopen("http://127.0.0.1:8000/health")
       interval: 5s
 
+  agent:
+    build: .
+    command: uvicorn nimbus.api.agent:app --host 0.0.0.0
+
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+
+      DOMAIN_URL: http://domain:8000
+      DOMAIN_WRITE_KEY: ${DOMAIN_WRITE_KEY:?DOMAIN_WRITE_KEY is required}
+
+      EMBEDDING_URL: ${EMBEDDING_URL:?EMBEDDING_URL is required}
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    depends_on:
+      domain:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          from urllib.request import urlopen
+          urlopen("http://127.0.0.1:8000/health")
+      interval: 10s
+      timeout: 6s
 
 volumes:
   postgres_data:

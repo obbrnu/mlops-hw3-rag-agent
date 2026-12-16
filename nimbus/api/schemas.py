@@ -33,11 +33,14 @@ class Ticket(BaseModel):
     status: str
 
 
-class TicketCreate(BaseModel):
+class TicketDraft(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    proposal_id: UUID
     service_id: ServiceId
     subject: str = Field(min_length=1)
     description: str = Field(min_length=1)
     priority: Literal["P1", "P2", "P3"]
+
+
+class TicketCreate(TicketDraft):
+    proposal_id: UUID

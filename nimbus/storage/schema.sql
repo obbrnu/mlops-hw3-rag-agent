@@ -65,3 +65,31 @@ CREATE TABLE IF NOT EXISTS agent.knowledge_chunks (
 
     PRIMARY KEY (document_id, version, chunk_id)
 );
+
+
+CREATE TABLE IF NOT EXISTS agent.ticket_proposals (
+    proposal_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+
+    service_id TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    description TEXT NOT NULL,
+    priority TEXT NOT NULL,
+
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'confirmed', 'created', 'superseded')),
+
+    idempotency_key TEXT,
+    ticket_id TEXT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    UNIQUE (user_id, idempotency_key)
+);
+
+
+CREATE UNIQUE INDEX IF NOT EXISTS ticket_proposals_pending_idx
+ON agent.ticket_proposals (user_id, session_id)
+WHERE status = 'pending';
