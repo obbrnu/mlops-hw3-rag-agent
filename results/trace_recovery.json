@@ -1,0 +1,98 @@
+{
+    "case_id": "dev-17",
+    "proposal_id": "cb4f8c6e-5f4b-4a65-8c78-d6775be2fde8",
+    "traces": [
+        {
+            "request_id": "087caafe-1104-4bfd-ae4e-7ee8ed61a4d5",
+            "operation": "chat",
+            "config_version": "961e73618fc756a8afb1106c8d98e48be903dd7bad682e6ac236c1956e41a8fe",
+            "events": [
+                {
+                    "type": "tool_call",
+                    "step": 1,
+                    "name": "prepare_ticket",
+                    "at_ms": 3545.775
+                },
+                {
+                    "type": "tool_result",
+                    "step": 1,
+                    "name": "prepare_ticket",
+                    "at_ms": 3586.945,
+                    "result": {
+                        "service_id": "upload",
+                        "proposal_id": "cb4f8c6e-5f4b-4a65-8c78-d6775be2fde8",
+                        "priority": "P3"
+                    }
+                }
+            ],
+            "ttft_ms": 3587.116,
+            "duration_ms": 3601.12,
+            "status": "completed",
+            "error_code": null
+        },
+        {
+            "request_id": "6b2be083-8ef3-4601-8467-0b4e8ee59255",
+            "operation": "confirm_ticket",
+            "config_version": "961e73618fc756a8afb1106c8d98e48be903dd7bad682e6ac236c1956e41a8fe",
+            "events": [
+                {
+                    "type": "confirmation",
+                    "proposal_id": "cb4f8c6e-5f4b-4a65-8c78-d6775be2fde8",
+                    "at_ms": 0.007
+                },
+                {
+                    "type": "create_ticket",
+                    "proposal_id": "cb4f8c6e-5f4b-4a65-8c78-d6775be2fde8",
+                    "at_ms": 33.258
+                }
+            ],
+            "ttft_ms": null,
+            "duration_ms": 44.93,
+            "status": "failed",
+            "error_code": "domain_connection_error"
+        },
+        {
+            "request_id": "173099d2-6bfd-4e3b-8d92-9b9ba26c41ea",
+            "operation": "confirm_ticket",
+            "config_version": "961e73618fc756a8afb1106c8d98e48be903dd7bad682e6ac236c1956e41a8fe",
+            "events": [
+                {
+                    "type": "confirmation",
+                    "proposal_id": "cb4f8c6e-5f4b-4a65-8c78-d6775be2fde8",
+                    "at_ms": 0.003
+                },
+                {
+                    "type": "create_ticket",
+                    "proposal_id": "cb4f8c6e-5f4b-4a65-8c78-d6775be2fde8",
+                    "at_ms": 23.792
+                },
+                {
+                    "type": "ticket_received",
+                    "proposal_id": "cb4f8c6e-5f4b-4a65-8c78-d6775be2fde8",
+                    "at_ms": 30.816,
+                    "ticket_id": "Tb74154ad-70bc-47c8-86b6-8e7e91eebd31"
+                }
+            ],
+            "ttft_ms": null,
+            "duration_ms": 37.605,
+            "status": "completed",
+            "error_code": null
+        }
+    ],
+    "initial_state": {
+        "status": "pending",
+        "agent_ticket_id": null,
+        "domain_ticket_id": null
+    },
+    "after_failure": {
+        "status": "confirmed",
+        "agent_ticket_id": null,
+        "domain_ticket_id": "Tb74154ad-70bc-47c8-86b6-8e7e91eebd31"
+    },
+    "after_recovery": {
+        "status": "created",
+        "agent_ticket_id": "Tb74154ad-70bc-47c8-86b6-8e7e91eebd31",
+        "domain_ticket_id": "Tb74154ad-70bc-47c8-86b6-8e7e91eebd31"
+    },
+    "write_attempts": 2
+}

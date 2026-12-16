@@ -1,0 +1,46 @@
+{
+    "request_id": "32b29dac-14a8-4b58-aa05-791d3aee884e",
+    "operation": "chat",
+    "config_version": "961e73618fc756a8afb1106c8d98e48be903dd7bad682e6ac236c1956e41a8fe",
+    "events": [
+        {
+            "type": "tool_call",
+            "step": 1,
+            "name": "search_knowledge",
+            "at_ms": 2478.265
+        },
+        {
+            "type": "tool_result",
+            "step": 1,
+            "name": "search_knowledge",
+            "at_ms": 2571.171,
+            "result": {
+                "sources": [
+                    {
+                        "document_id": "deleted_retention",
+                        "version": 2,
+                        "chunk_id": 1,
+                        "score": 0.6284517049789429
+                    },
+                    {
+                        "document_id": "billing",
+                        "version": 1,
+                        "chunk_id": 1,
+                        "score": 0.47848851914669654
+                    },
+                    {
+                        "document_id": "storage_quota",
+                        "version": 1,
+                        "chunk_id": 1,
+                        "score": 0.462438766665609
+                    }
+                ],
+                "filtered": []
+            }
+        }
+    ],
+    "ttft_ms": 4200.613,
+    "duration_ms": 6237.38,
+    "status": "completed",
+    "error_code": null
+}

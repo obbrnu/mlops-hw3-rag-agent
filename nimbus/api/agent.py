@@ -6,13 +6,14 @@ import json
 import logging
 
 from contextlib import aclosing
-from uuid import UUID
+from uuid import UUID, uuid4
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from urllib.parse import urljoin
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from nimbus.tracing import Trace
 from nimbus.agent.loop import run_agent
 from nimbus.storage.sessions import start_request, finish_request
 from nimbus.storage.memory import delete_memory, get_memory, save_memory
@@ -35,7 +36,9 @@ ERROR_STATUSES = {
     "proposal_conflict": 409,
     "idempotency_key_mismatch": 409,
     "invalid_proposal_state": 409,
+    "idempotency_key_conflict": 409,
     "invalid_idempotency_key": 422,
+    "database_unavailable": 503,
     "domain_timeout": 504,
 }
 
@@ -98,7 +101,12 @@ async def confirm_ticket(
     credentials: HTTPAuthorizationCredentials = Depends(bearer),
 ):
     token = credentials.credentials
-
+    request_id = uuid4()
+    trace = Trace("confirm_ticket")
+    trace.record_ticket("confirmation", proposal_id)
+    status = "failed"
+    error_code = "internal_error"
+    headers = {"X-Request-ID": str(request_id)}
     try:
         async with httpx.AsyncClient(base_url=os.environ["DOMAIN_URL"]) as client:
             user_id = await get_current_user(client, token)
@@ -112,45 +120,64 @@ async def confirm_ticket(
             )
 
             if proposal["status"] == "created":
-                return {"ticket_id": proposal["ticket_id"]}
+                ticket_id = proposal["ticket_id"]
+                trace.record_ticket(
+                    "already_created",
+                    proposal_id,
+                    ticket_id,
+                )
+            else:
+                data = TicketCreate(
+                    proposal_id=proposal_id,
+                    service_id=proposal["service_id"],
+                    subject=proposal["subject"],
+                    description=proposal["description"],
+                    priority=proposal["priority"],
+                )
 
-            data = TicketCreate(
-                proposal_id=proposal_id,
-                service_id=proposal["service_id"],
-                subject=proposal["subject"],
-                description=proposal["description"],
-                priority=proposal["priority"],
+                trace.record_ticket("create_ticket", proposal_id)
+                ticket = await create_ticket(client, token, data)
+                ticket_id = ticket.ticket_id
+                trace.record_ticket(
+                    "ticket_received",
+                    proposal_id,
+                    ticket_id,
+                )
+
+                await asyncio.to_thread(
+                    run_db,
+                    mark_proposal_created,
+                    user_id,
+                    proposal_id,
+                    ticket_id,
+                )
+
+            status = "completed"
+            error_code = None
+            return JSONResponse(
+                content={ "ticket_id": ticket_id },
+                headers=headers,
             )
-
-            ticket = await create_ticket(client, token, data)
-
-            await asyncio.to_thread(
-                run_db,
-                mark_proposal_created,
-                user_id,
-                proposal_id,
-                ticket.ticket_id,
-            )
-
-            return { "ticket_id": ticket.ticket_id }
-
-    except psycopg.errors.UniqueViolation as error:
-        raise HTTPException(
-            status_code=409,
-            detail="idempotency_key_conflict",
-        ) from error
-    except psycopg.Error as error:
-        raise HTTPException(
-            status_code=503,
-            detail="database_unavailable",
-        ) from error
+    except psycopg.errors.UniqueViolation:
+        error_code = "idempotency_key_conflict"
+    except psycopg.Error:
+        error_code = "database_unavailable"
     except ToolError as error:
-        code = str(error)
+        error_code = str(error)
+        if error_code.endswith("_timeout"):
+            status = "timed_out"
+    except asyncio.CancelledError:
+        status = "cancelled"
+        error_code = "client_disconnected"
+        raise
+    finally:
+        trace.finish(request_id, status, error_code)
 
-        raise HTTPException(
-            status_code=ERROR_STATUSES.get(code, 502),
-            detail=code,
-        ) from error
+    raise HTTPException(
+        status_code=ERROR_STATUSES.get(error_code, 502),
+        detail=error_code,
+        headers=headers,
+    )
 
 
 async def get_user_id(
@@ -235,6 +262,7 @@ async def stream_chat(
     token: str,
     question: str,
     deadline: float,
+    trace: Trace,
 ):
     chunks = []
     status = "cancelled"
@@ -262,7 +290,7 @@ async def stream_chat(
 
                 if event is None:
                     raise AgentError("stream_interrupted")
-
+                trace.record(event)
                 if event["type"] == "error":
                     raise AgentError(event["code"])
 
@@ -322,6 +350,8 @@ async def stream_chat(
         except psycopg.Error:
             status = "failed"
             error_code = "database_unavailable"
+        finally:
+            trace.finish(request_id, status, error_code)
 
     if status == "completed":
         yield encode_event(request_id, { "type": "done", "status": status })
@@ -344,6 +374,7 @@ async def send_message(
     user_id: str = Depends(get_user_id),
     credentials: HTTPAuthorizationCredentials = Depends(bearer),
 ):
+    trace = Trace("chat")
     timeout = llm_config["request_timeout_seconds"]
     deadline = asyncio.get_running_loop().time() + timeout
     request_id = await asyncio.to_thread(
@@ -366,9 +397,10 @@ async def send_message(
             request_id,
             user_id,
             session_id,
-            credentials.credentials,
-            data.question,
-            deadline,
+            token=credentials.credentials,
+            question=data.question,
+            deadline=deadline,
+            trace=trace,
         ),
         media_type="text/event-stream",
         headers={
