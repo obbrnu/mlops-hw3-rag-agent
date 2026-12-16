@@ -2,3 +2,5 @@ model = "qwen3-8b"
 url = "http://host.docker.internal:8082/v1/chat/completions"
 max_tokens = 512
 timeout_seconds = 60
+max_tool_calls = 4
+request_timeout_seconds = 90
