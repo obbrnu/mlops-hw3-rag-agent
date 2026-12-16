@@ -93,3 +93,17 @@ CREATE TABLE IF NOT EXISTS agent.ticket_proposals (
 CREATE UNIQUE INDEX IF NOT EXISTS ticket_proposals_pending_idx
 ON agent.ticket_proposals (user_id, session_id)
 WHERE status = 'pending';
+
+
+CREATE TABLE IF NOT EXISTS agent.memories (
+    memory_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    user_id TEXT NOT NULL,
+    memory_key TEXT NOT NULL,
+    value TEXT NOT NULL,
+
+    embedding_model TEXT NOT NULL,
+    embedding VECTOR(:embedding_dim) NOT NULL,
+
+    UNIQUE (user_id, memory_key)
+);

@@ -8,10 +8,12 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from urllib.parse import urljoin
+from fastapi.responses import JSONResponse
 
+from nimbus.storage.memory import delete_memory, get_memory, save_memory
 from nimbus.agent.llm import config as llm_config
 from nimbus.agent.domain_client import create_ticket, get_current_user
-from nimbus.agent.errors import ToolError
+from nimbus.agent.errors import EmbeddingError, ToolError
 from nimbus.api.schemas import TicketCreate
 from nimbus.storage.proposals import confirm_proposal, mark_proposal_created
 
@@ -37,6 +39,12 @@ class Confirmation(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     idempotency_key: str = Field(min_length=1)
+
+
+class MemoryValue(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    value: str = Field(min_length=1)
 
 
 def run_db(operation, *args):
@@ -132,3 +140,69 @@ async def confirm_ticket(
             status_code=ERROR_STATUSES.get(code, 502),
             detail=code,
         ) from error
+
+
+async def get_user_id(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer),
+) -> str:
+    async with httpx.AsyncClient(base_url=os.environ["DOMAIN_URL"]) as client:
+        return await get_current_user(client, credentials.credentials)
+
+
+@app.exception_handler(ToolError)
+@app.exception_handler(EmbeddingError)
+async def handle_dependency_error(request, error):
+    code = str(error)
+
+    return JSONResponse(
+        status_code=ERROR_STATUSES.get(code, 502),
+        content={ "detail": code },
+    )
+
+
+@app.exception_handler(psycopg.Error)
+async def handle_database_error(request, error):
+    return JSONResponse(
+        status_code=503,
+        content={ "detail": "database_unavailable" },
+    )
+
+
+@app.put("/memories/{memory_key}")
+def put_memory(
+    memory_key: str,
+    data: MemoryValue,
+    user_id: str = Depends(get_user_id),
+):
+    memory_id = run_db(
+        save_memory,
+        user_id,
+        memory_key,
+        data.value,
+    )
+
+    return { "memory_id": memory_id }
+
+
+@app.get("/memories/{memory_key}")
+def read_memory(
+    memory_key: str,
+    user_id: str = Depends(get_user_id),
+):
+    value = run_db(get_memory, user_id, memory_key)
+    if value is None:
+        raise HTTPException(status_code=404, detail="memory_not_found")
+
+    return { "value": value }
+
+
+@app.delete("/memories/{memory_key}")
+def remove_memory(
+    memory_key: str,
+    user_id: str = Depends(get_user_id),
+):
+    deleted = run_db(delete_memory, user_id, memory_key)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="memory_not_found")
+
+    return { "deleted": True }

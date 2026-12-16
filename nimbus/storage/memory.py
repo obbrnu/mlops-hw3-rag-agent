@@ -1,0 +1,141 @@
+import json
+import os
+
+from uuid import UUID
+from psycopg import Connection
+
+from nimbus.agent.embeddings import get_embeddings
+
+
+def save_memory(
+    connection: Connection,
+    user_id: str,
+    key: str,
+    value: str,
+) -> UUID:
+    embedding = get_embeddings([f"{key}: {value}"])[0]
+
+    row = connection.execute(
+        """
+        INSERT INTO agent.memories (
+            user_id,
+            memory_key,
+            value,
+            embedding_model,
+            embedding
+        )
+        VALUES (%s, %s, %s, %s, %s::vector)
+        ON CONFLICT (user_id, memory_key)
+        DO UPDATE SET
+            memory_id = EXCLUDED.memory_id,
+            value = EXCLUDED.value,
+            embedding_model = EXCLUDED.embedding_model,
+            embedding = EXCLUDED.embedding
+        RETURNING memory_id
+        """,
+        (
+            user_id,
+            key,
+            value,
+            os.environ["EMBEDDING_MODEL"],
+            json.dumps(embedding),
+        ),
+    ).fetchone()
+
+    return row[0]
+
+
+def get_memory(
+    connection: Connection,
+    user_id: str,
+    key: str,
+) -> str | None:
+    row = connection.execute(
+        """
+        SELECT value
+        FROM agent.memories
+        WHERE user_id = %s AND memory_key = %s
+        """,
+        (user_id, key),
+    ).fetchone()
+
+    return row[0] if row else None
+
+
+def delete_memory(
+    connection: Connection,
+    user_id: str,
+    key: str,
+) -> bool:
+    cursor = connection.execute(
+        """
+        DELETE FROM agent.memories
+        WHERE user_id = %s AND memory_key = %s
+        """,
+        (user_id, key),
+    )
+
+    return cursor.rowcount > 0
+
+
+def load_memories(
+    connection: Connection,
+    user_id: str,
+    memory_ids: list[UUID],
+) -> dict[str, str]:
+    if not memory_ids:
+        return {}
+
+    rows = connection.execute(
+        """
+        SELECT memory_key, value
+        FROM agent.memories
+        WHERE user_id = %s
+          AND memory_id = ANY(%s)
+        ORDER BY array_position(%s::uuid[], memory_id)
+        """,
+        (user_id, memory_ids, memory_ids),
+    ).fetchall()
+
+    return dict(rows)
+
+
+def search_memory(
+    connection: Connection,
+    user_id: str,
+    query: str,
+) -> dict[str, str]:
+    exists = connection.execute(
+        """
+        SELECT 1
+        FROM agent.memories
+        WHERE user_id = %s
+        LIMIT 1
+        """,
+        (user_id,),
+    ).fetchone()
+
+    if not exists:
+        return {}
+
+    embedding = get_embeddings([query])[0]
+
+    rows = connection.execute(
+        """
+        SELECT memory_id
+        FROM agent.memories
+        WHERE user_id = %s
+          AND embedding_model = %s
+        ORDER BY embedding <=> %s::vector, memory_key
+        LIMIT %s
+        """,
+        (
+            user_id,
+            os.environ["EMBEDDING_MODEL"],
+            json.dumps(embedding),
+            int(os.environ["RETRIEVAL_TOP_K"]),
+        ),
+    ).fetchall()
+
+    memory_ids = [row[0] for row in rows]
+    return load_memories(connection, user_id, memory_ids)
