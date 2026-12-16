@@ -2,18 +2,23 @@ import asyncio
 import os
 import httpx
 import psycopg
+import json
+import logging
 
+from contextlib import aclosing
 from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from urllib.parse import urljoin
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
+from nimbus.agent.loop import run_agent
+from nimbus.storage.sessions import start_request, finish_request
 from nimbus.storage.memory import delete_memory, get_memory, save_memory
 from nimbus.agent.llm import config as llm_config
 from nimbus.agent.domain_client import create_ticket, get_current_user
-from nimbus.agent.errors import EmbeddingError, ToolError
+from nimbus.agent.errors import AgentError, EmbeddingError, ToolError
 from nimbus.api.schemas import TicketCreate
 from nimbus.storage.proposals import confirm_proposal, mark_proposal_created
 
@@ -45,6 +50,12 @@ class MemoryValue(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     value: str = Field(min_length=1)
+
+
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    question: str = Field(min_length=1)
 
 
 def run_db(operation, *args):
@@ -206,3 +217,162 @@ def remove_memory(
         raise HTTPException(status_code=404, detail="memory_not_found")
 
     return { "deleted": True }
+
+
+def encode_event(request_id: UUID, event: dict) -> str:
+    data = {
+        "request_id": str(request_id),
+        **event,
+    }
+    payload = json.dumps(data, ensure_ascii=False)
+    return f"event: { event['type'] }\ndata: { payload }\n\n"
+
+
+async def stream_chat(
+    request_id: UUID,
+    user_id: str,
+    session_id: str,
+    token: str,
+    question: str,
+    deadline: float,
+):
+    chunks = []
+    status = "cancelled"
+    error_code = "client_disconnected"
+    try:
+        yield encode_event(request_id, { "type": "start" })
+
+        async with (
+            httpx.AsyncClient() as llm,
+            httpx.AsyncClient(base_url=os.environ["DOMAIN_URL"]) as domain,
+            aclosing(
+                run_agent(
+                    llm,
+                    domain,
+                    token,
+                    question,
+                    session_id,
+                    user_id=user_id,
+                ),
+            ) as stream,
+        ):
+            while True:
+                async with asyncio.timeout_at(deadline):
+                    event = await anext(stream, None)
+
+                if event is None:
+                    raise AgentError("stream_interrupted")
+
+                if event["type"] == "error":
+                    raise AgentError(event["code"])
+
+                if event["type"] == "done":
+                    break
+
+                if event["type"] == "text":
+                    chunks.append(event["text"])
+
+                elif event["type"] in ("tool_call", "tool_result"):
+                    event = {
+                        "type": event["type"],
+                        "step": event["step"],
+                        "name": event["name"],
+                    }
+
+                yield encode_event(request_id, event)
+
+        if not "".join(chunks).strip():
+            raise AgentError("empty_answer")
+
+        status = "completed"
+        error_code = None
+    except TimeoutError:
+        status = "timed_out"
+        error_code = "request_timeout"
+    except AgentError as error:
+        error_code = str(error)
+        status = "timed_out" if error_code.endswith("_timeout") else "failed"
+    except Exception as error:
+        logging.error(
+            "Request %s failed: %s",
+            request_id,
+            type(error).__name__,
+        )
+        status = "failed"
+        error_code = "internal_error"
+    finally:
+        answer = "".join(chunks) if status == "completed" else None
+
+        try:
+            saved = await asyncio.shield(
+                asyncio.to_thread(
+                    run_db,
+                    finish_request,
+                    user_id,
+                    request_id,
+                    status,
+                    answer,
+                    error_code,
+                ),
+            )
+
+            if not saved:
+                status = "failed"
+                error_code = "request_not_running"
+        except psycopg.Error:
+            status = "failed"
+            error_code = "database_unavailable"
+
+    if status == "completed":
+        yield encode_event(request_id, { "type": "done", "status": status })
+
+    else:
+        yield encode_event(
+            request_id,
+            {
+                "type": "error",
+                "status": status,
+                "code": error_code,
+            },
+        )
+
+
+@app.post("/sessions/{session_id}/messages")
+async def send_message(
+    session_id: str,
+    data: ChatMessage,
+    user_id: str = Depends(get_user_id),
+    credentials: HTTPAuthorizationCredentials = Depends(bearer),
+):
+    timeout = llm_config["request_timeout_seconds"]
+    deadline = asyncio.get_running_loop().time() + timeout
+    request_id = await asyncio.to_thread(
+        run_db,
+        start_request,
+        user_id,
+        session_id,
+        data.question,
+        timeout,
+    )
+
+    if request_id is None:
+        raise HTTPException(
+            status_code=409,
+            detail="session_busy",
+        )
+
+    return StreamingResponse(
+        stream_chat(
+            request_id,
+            user_id,
+            session_id,
+            credentials.credentials,
+            data.question,
+            deadline,
+        ),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Request-ID": str(request_id),
+        },
+    )

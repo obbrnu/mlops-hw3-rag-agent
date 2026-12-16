@@ -14,6 +14,7 @@ from nimbus.agent.tools import execute_tool
 from nimbus.agent.domain_client import get_current_user
 from nimbus.storage.proposals import get_pending_draft
 from nimbus.storage.memory import search_memory
+from nimbus.storage.sessions import get_history
 
 
 SYSTEM_PROMPT = "\n\n".join([
@@ -44,18 +45,26 @@ def filter_citations(
     return filtered, pending
 
 
-def build_user_message(
+def build_messages(
     user_id: str,
     question: str,
     session_id: str | None,
-) -> str:
+) -> list[dict]:
     context = { "question": question }
-
+    history = []
     try:
         with psycopg.connect(autocommit=True) as connection:
             memories = search_memory(connection, user_id, question)
+
+            if session_id:
+                history = get_history(
+                    connection,
+                    user_id,
+                    session_id,
+                    config["history_turns"],
+                )
     except psycopg.Error as error:
-        raise AgentError("memory_db_error") from error
+        raise AgentError("database_unavailable") from error
 
     if memories:
         context["memory"] = memories
@@ -65,7 +74,18 @@ def build_user_message(
         if draft:
             context["pending_ticket"] = draft
 
-    return json.dumps(context, ensure_ascii=False)
+    messages = [{ "role": "system", "content": SYSTEM_PROMPT }]
+    for previous_question, answer in history:
+        messages.extend([
+            { "role": "user", "content": previous_question },
+            { "role": "assistant", "content": answer },
+        ])
+    messages.append({
+        "role": "user",
+        "content": json.dumps(context, ensure_ascii=False),
+    })
+
+    return messages
 
 
 async def run_agent(
@@ -74,30 +94,22 @@ async def run_agent(
     token: str,
     question: str,
     session_id: str | None = None,
+    *,
+    user_id: str | None = None,
 ):
     executed = set()
     allowed_citations = set()
     max_calls = config["max_tool_calls"]
-
     try:
-        user_id = await get_current_user(domain_client, token)
-        content = await asyncio.to_thread(
-            build_user_message,
+        if user_id is None:
+            user_id = await get_current_user(domain_client, token)
+
+        messages = await asyncio.to_thread(
+            build_messages,
             user_id,
             question,
             session_id,
         )
-
-        messages = [
-            {
-                "role": "system",
-                "content": SYSTEM_PROMPT,
-            },
-            {
-                "role": "user",
-                "content": content,
-            },
-        ]
 
         for step in range(max_calls + 1):
             call = None

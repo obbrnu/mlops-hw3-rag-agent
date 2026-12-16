@@ -107,3 +107,54 @@ CREATE TABLE IF NOT EXISTS agent.memories (
 
     UNIQUE (user_id, memory_key)
 );
+
+
+CREATE TABLE IF NOT EXISTS agent.sessions (
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    PRIMARY KEY (user_id, session_id)
+);
+
+
+CREATE TABLE IF NOT EXISTS agent.requests (
+    request_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+
+    question TEXT NOT NULL,
+    answer TEXT,
+
+    status TEXT NOT NULL DEFAULT 'running'
+        CHECK (status IN ('running', 'completed', 'failed', 'cancelled', 'timed_out')),
+
+    error_code TEXT,
+
+    started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deadline_at TIMESTAMPTZ NOT NULL,
+    finished_at TIMESTAMPTZ,
+
+    FOREIGN KEY (user_id, session_id)
+        REFERENCES agent.sessions(user_id, session_id)
+        ON DELETE CASCADE,
+
+    CHECK (
+        (status = 'completed' AND answer IS NOT NULL AND btrim(answer) <> '')
+        OR (status <> 'completed' AND answer IS NULL)
+    ),
+
+    CHECK ((status = 'running') = (finished_at IS NULL))
+);
+
+
+CREATE UNIQUE INDEX IF NOT EXISTS requests_running_idx
+ON agent.requests (user_id, session_id)
+WHERE status = 'running';
+
+
+CREATE INDEX IF NOT EXISTS requests_history_idx
+ON agent.requests (user_id, session_id, started_at DESC)
+WHERE status = 'completed';
