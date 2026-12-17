@@ -100,11 +100,11 @@ def load_memories(
     return dict(rows)
 
 
-def search_memory(
+def search_memory_ids(
     connection: Connection,
     user_id: str,
     query: str,
-) -> dict[str, str]:
+) -> list[UUID]:
     exists = connection.execute(
         """
         SELECT 1
@@ -116,7 +116,7 @@ def search_memory(
     ).fetchone()
 
     if not exists:
-        return {}
+        return []
 
     embedding = get_embeddings([query])[0]
 
@@ -137,5 +137,13 @@ def search_memory(
         ),
     ).fetchall()
 
-    memory_ids = [row[0] for row in rows]
+    return [row[0] for row in rows]
+
+
+def search_memory(
+    connection: Connection,
+    user_id: str,
+    query: str,
+) -> dict[str, str]:
+    memory_ids = search_memory_ids(connection, user_id, query)
     return load_memories(connection, user_id, memory_ids)

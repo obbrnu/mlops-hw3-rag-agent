@@ -1,0 +1,37 @@
+name: nimbus-eval
+
+services:
+  db:
+    environment:
+      POSTGRES_DB: nimbus_eval
+
+
+  domain:
+    image: nimbus-eval
+
+    environment:
+      PGDATABASE: nimbus_eval
+
+    ports: !reset []
+
+
+  seed:
+    image: nimbus-eval
+
+    environment:
+      PGDATABASE: nimbus_eval
+
+
+  agent:
+    environment:
+      PGDATABASE: nimbus_eval
+
+      TOKEN_ALICE: ${TOKEN_ALICE}
+      TOKEN_BORIS: ${TOKEN_BORIS}
+
+    ports: !reset []
+
+    volumes:
+      - ./tools:/app/tools:ro
+      - ./data:/app/data:ro
+      - ./results:/app/results
