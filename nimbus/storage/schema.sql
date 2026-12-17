@@ -158,3 +158,6 @@ WHERE status = 'running';
 CREATE INDEX IF NOT EXISTS requests_history_idx
 ON agent.requests (user_id, session_id, started_at DESC)
 WHERE status = 'completed';
+
+ALTER TABLE agent.requests
+ADD COLUMN IF NOT EXISTS memory_ids UUID[];

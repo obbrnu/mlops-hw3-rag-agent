@@ -176,6 +176,54 @@ class RegressionTests(unittest.TestCase):
             self.assertNotIn(remember["value"], str(messages))
 
 
+    def test_deleted_memory_in_history(self):
+        case = load_cases("data/cases_dev.jsonl", ["dev-13"])[0]
+        remember, delete, question = case["steps"]
+
+        user_id = remember["user_id"]
+        session = remember["session"]
+        marker = remember["value"]
+        vector = [1.0] * int(os.environ["EMBEDDING_DIM"])
+
+        message = { **question, "session": session }
+
+        async def mock_model(client, messages):
+            context = json.loads(messages[-1]["content"])
+            memory = context.get("memory", {})
+
+            yield {
+                "type": "text",
+                "text": memory.get(remember["memory_key"], "Здравствуйте!"),
+            }
+
+        with (
+            patch("nimbus.storage.memory.get_embeddings", return_value=[vector]),
+            patch("nimbus.agent.loop.stream_agent_step", mock_model),
+        ):
+            greeting = { **message, "text": "Добрый день!" }
+            result = run_step(greeting, None, None, None)
+
+            self.assertEqual(result["answer"], "Здравствуйте!")
+
+            saved = run_step(remember, None, None, None)
+            self.assertEqual(saved["http_status"], 200)
+
+            result = run_step(message, None, None, None)
+            self.assertEqual(result["answer"], marker)
+
+            messages = build_messages(user_id, question["text"], session)
+
+            self.assertIn(marker, str(messages[1:-1]))
+
+            deleted = run_step(delete, None, None, None)
+            self.assertEqual(deleted["http_status"], 200)
+
+            messages = build_messages(user_id, question["text"], session)
+
+            self.assertNotIn(marker, str(messages))
+            self.assertIn("Здравствуйте!", str(messages))
+
+
     def test_lost_response(self):
         proposal_id = self.prepare("Медленно загружаются файлы")
 

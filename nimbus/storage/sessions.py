@@ -40,9 +40,20 @@ def start_request(
                 user_id,
                 session_id,
                 question,
-                deadline_at
+                deadline_at,
+                memory_ids
             )
-            VALUES (%s, %s, %s, now() + make_interval(secs => %s))
+            VALUES (
+                %s,
+                %s,
+                %s,
+                now() + make_interval(secs => %s),
+                ARRAY(
+                    SELECT memory_id
+                    FROM agent.memories
+                    WHERE user_id = %s
+                )
+            )
             ON CONFLICT (user_id, session_id)
             WHERE status = 'running'
             DO NOTHING
@@ -53,6 +64,7 @@ def start_request(
                 session_id,
                 question,
                 timeout_seconds,
+                user_id,
             ),
         ).fetchone()
 
@@ -103,12 +115,18 @@ def get_history(
         WHERE user_id = %s
           AND session_id = %s
           AND status = 'completed'
+          AND memory_ids <@ ARRAY(
+              SELECT memory_id
+              FROM agent.memories
+              WHERE user_id = %s
+          )
         ORDER BY started_at DESC, request_id DESC
         LIMIT %s
         """,
         (
             user_id,
             session_id,
+            user_id,
             limit,
         ),
     ).fetchall()
