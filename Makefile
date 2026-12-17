@@ -1,4 +1,7 @@
-.PHONY: up down seed health ps logs embeddings llm
+TEST_COMPOSE = docker compose -p nimbus-test -f docker-compose.yml -f compose.eval.yml
+
+
+.PHONY: up down seed health ps logs embeddings llm test
 
 up:
 	docker compose up --build --wait
@@ -30,3 +33,10 @@ embeddings: .models/bge-m3-q8_0.gguf
 llm: .models/qwen3-8b-q4_k_m.gguf
 	echo "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785  $<" | shasum -a 256 -c -
 	llama-server --model $< --alias qwen3-8b --port 8082 --reasoning off
+
+test:
+	$(TEST_COMPOSE) up --build --wait domain
+	$(TEST_COMPOSE) run --rm --build --no-deps -T \
+		-v "$(CURDIR)/tests:/app/tests:ro" \
+		agent python -m unittest discover -s tests -v
+	$(TEST_COMPOSE) down
