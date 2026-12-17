@@ -1,6 +1,6 @@
 {
     "version": "baseline",
-    "git_commit": "dce066774146df52eb99d1517eb08c85485a7619",
+    "git_commit": "eb9f916ec340d1b13160697c42ca802ae9688d34",
     "config_version": "961e73618fc756a8afb1106c8d98e48be903dd7bad682e6ac236c1956e41a8fe",
     "model": "qwen3-8b",
     "settings": {

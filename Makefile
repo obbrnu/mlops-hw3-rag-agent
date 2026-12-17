@@ -1,7 +1,7 @@
 TEST_COMPOSE = docker compose -p nimbus-test -f docker-compose.yml -f compose.eval.yml
 
 
-.PHONY: up down seed health ps logs embeddings llm test
+.PHONY: up down seed health ps logs embeddings llm test eval
 
 up:
 	docker compose up --build --wait
@@ -40,3 +40,6 @@ test:
 		-v "$(CURDIR)/tests:/app/tests:ro" \
 		agent python -m unittest discover -s tests -v
 	$(TEST_COMPOSE) down
+
+eval:
+	sh tools/run_eval.sh

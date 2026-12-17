@@ -34,4 +34,4 @@ services:
     volumes:
       - ./tools:/app/tools:ro
       - ./data:/app/data:ro
-      - ./results:/app/results
+      - ${RESULTS_DIR:-./results}:/app/results
