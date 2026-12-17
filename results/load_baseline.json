@@ -1,0 +1,320 @@
+{
+    "version": "baseline",
+    "git_commit": "dce066774146df52eb99d1517eb08c85485a7619",
+    "config_version": "961e73618fc756a8afb1106c8d98e48be903dd7bad682e6ac236c1956e41a8fe",
+    "model": "qwen3-8b",
+    "settings": {
+        "retrieval_min_score": 0.4
+    },
+    "corpus_hash": "69820e08330a781f8924c40be9cf126d8887379cf5935cff9b113964c1c34a8b",
+    "runs": [
+        {
+            "concurrency": 1,
+            "warmup": [
+                {
+                    "case_id": "dev-01",
+                    "session_id": "1944b4e3-801b-4e59-9a79-b8960269dbdc",
+                    "request_id": "e7ecc465-7b45-4431-a36a-fe570df4a7a4",
+                    "http_status": 200,
+                    "ttft_ms": 5435.778,
+                    "duration_ms": 7608.963,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-07",
+                    "session_id": "19064ec4-2c7e-4749-bdc4-5d249aec48fe",
+                    "request_id": "f13cb607-f191-4cb6-857a-0e3310b4de60",
+                    "http_status": 200,
+                    "ttft_ms": 1184.085,
+                    "duration_ms": 1949.36,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-02",
+                    "session_id": "8c768196-7013-4f47-b1d3-a627a4191d35",
+                    "request_id": "fbee6468-841d-43a7-a382-46c0b1dda0cd",
+                    "http_status": 200,
+                    "ttft_ms": 3078.171,
+                    "duration_ms": 5187.198,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-08",
+                    "session_id": "de5c43c2-d927-4a2f-a7dd-6083b5909469",
+                    "request_id": "b81dc0e5-3ed9-4741-8f7f-c0bb32793d4c",
+                    "http_status": 200,
+                    "ttft_ms": 2411.13,
+                    "duration_ms": 5465.251,
+                    "status": "completed",
+                    "error_code": null
+                }
+            ],
+            "requests": [
+                {
+                    "case_id": "dev-01",
+                    "session_id": "65ffd93c-76e9-428f-a101-1af37d456355",
+                    "request_id": "e2a23743-199e-41d4-90a4-e19c297d0c7e",
+                    "http_status": 200,
+                    "ttft_ms": 4259.876,
+                    "duration_ms": 5944.124,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-07",
+                    "session_id": "916f56fa-72c7-46e6-bb40-08f6f4f4a100",
+                    "request_id": "7008eba3-7393-4406-9080-d3bc8ed4983c",
+                    "http_status": 200,
+                    "ttft_ms": 1170.428,
+                    "duration_ms": 1689.794,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-02",
+                    "session_id": "523d5c43-32a8-4669-90b9-92a5f673c3d1",
+                    "request_id": "ef178563-9998-4d46-ac8e-2475ac45dc3d",
+                    "http_status": 200,
+                    "ttft_ms": 3181.789,
+                    "duration_ms": 4350.105,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-08",
+                    "session_id": "90d44819-1501-4f63-aca5-1ce37e4c1e88",
+                    "request_id": "35ccf3e8-192b-484e-afae-d27002ac4b03",
+                    "http_status": 200,
+                    "ttft_ms": 2417.711,
+                    "duration_ms": 5685.057,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-03",
+                    "session_id": "cb597d8d-704b-4675-afb3-7449b48ed373",
+                    "request_id": "851f01c2-4526-4035-8ba2-d853ccabc0e6",
+                    "http_status": 200,
+                    "ttft_ms": 3313.579,
+                    "duration_ms": 4841.172,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-09",
+                    "session_id": "91bc4683-66cf-48d7-9dbd-8467b9813250",
+                    "request_id": "b980b7e0-2780-4773-b27e-404d80a14520",
+                    "http_status": 200,
+                    "ttft_ms": 1586.771,
+                    "duration_ms": 4944.339,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-04",
+                    "session_id": "a8fd1419-c592-47a5-81e8-e7a49dab3fbe",
+                    "request_id": "6d546947-b183-44b1-bb3c-4c470f2c759a",
+                    "http_status": 200,
+                    "ttft_ms": 3234.042,
+                    "duration_ms": 4351.58,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-10",
+                    "session_id": "3a218670-9c25-4a6f-ae5e-6e4361eef668",
+                    "request_id": "32c705bb-617a-47c0-a638-90ad7bd2e735",
+                    "http_status": 200,
+                    "ttft_ms": 4522.273,
+                    "duration_ms": 6936.419,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-06",
+                    "session_id": "eaede277-7ff9-42f4-968f-b68329b7930c",
+                    "request_id": "30840d67-b69d-4992-bbdb-d31fd6f5fd56",
+                    "http_status": 200,
+                    "ttft_ms": 231.731,
+                    "duration_ms": 3120.243,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-23",
+                    "session_id": "afc1abd2-d216-4a9e-b4c7-b4f7f44bb161",
+                    "request_id": "386d8c68-95c1-4a88-88d0-f23478cfe6f2",
+                    "http_status": 200,
+                    "ttft_ms": 199.639,
+                    "duration_ms": 2157.587,
+                    "status": "failed",
+                    "error_code": "invalid_tool_call"
+                }
+            ],
+            "metrics": {
+                "requests": 10,
+                "errors": 1,
+                "error_rate": 0.1,
+                "median_ttft_ms": 2799.75,
+                "median_duration_ms": 4596.376
+            }
+        },
+        {
+            "concurrency": 4,
+            "warmup": [
+                {
+                    "case_id": "dev-01",
+                    "session_id": "8bfade73-9456-4310-9d3e-e7c5de59eee6",
+                    "request_id": "f94ed734-3ae9-4660-8e66-97d2bc454871",
+                    "http_status": 200,
+                    "ttft_ms": 26759.386,
+                    "duration_ms": 30089.976,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-07",
+                    "session_id": "f2e55a60-35c9-4a1e-a18c-a064d28df7f4",
+                    "request_id": "c6877099-6112-4f9a-8b7a-b200907604f8",
+                    "http_status": 200,
+                    "ttft_ms": 19851.292,
+                    "duration_ms": 21190.828,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-02",
+                    "session_id": "929d8747-5056-441d-a89c-2f30d27fa6d5",
+                    "request_id": "ff23547d-5dbb-4636-93bc-b9d9e4f389c4",
+                    "http_status": 200,
+                    "ttft_ms": 23194.305,
+                    "duration_ms": 27087.456,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-08",
+                    "session_id": "c3bf58f0-7965-4013-9bc0-f514216f69ff",
+                    "request_id": "c790e30a-8281-4557-8f2c-caac36cf109f",
+                    "http_status": 200,
+                    "ttft_ms": 23709.253,
+                    "duration_ms": 29411.344,
+                    "status": "completed",
+                    "error_code": null
+                }
+            ],
+            "requests": [
+                {
+                    "case_id": "dev-01",
+                    "session_id": "b1f0c8ce-c485-4cc3-adba-6404648311f1",
+                    "request_id": "ab47ebb2-978d-4d04-a9e2-531b65c09b55",
+                    "http_status": 200,
+                    "ttft_ms": 8556.596,
+                    "duration_ms": 14798.898,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-07",
+                    "session_id": "81f4103c-0b49-49b2-8999-d0801d1ad573",
+                    "request_id": "296e319a-98d5-480d-aa29-333f28a30750",
+                    "http_status": 200,
+                    "ttft_ms": 2528.44,
+                    "duration_ms": 5181.559,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-02",
+                    "session_id": "87edd59d-61dd-43eb-9059-efb277409598",
+                    "request_id": "5c76b958-ee42-4b48-bc44-461b4611d562",
+                    "http_status": 200,
+                    "ttft_ms": 5169.389,
+                    "duration_ms": 9075.985,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-08",
+                    "session_id": "94a8e843-1625-41bc-bbd3-f32068fb2283",
+                    "request_id": "10a3c969-1869-46f4-90a0-d8d9b0256065",
+                    "http_status": 200,
+                    "ttft_ms": 5939.868,
+                    "duration_ms": 13353.741,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-03",
+                    "session_id": "55ac09f8-2b5c-48bc-aff9-1c7e61e90c7c",
+                    "request_id": "77cf76fa-4592-4bfd-b90e-adbed91327fe",
+                    "http_status": 200,
+                    "ttft_ms": 6358.213,
+                    "duration_ms": 12497.563,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-09",
+                    "session_id": "1b2c3cea-7e28-46d8-a9bb-5ad0b107341c",
+                    "request_id": "2c2f921d-455c-4d5f-9e7c-fc3a4fecba3f",
+                    "http_status": 200,
+                    "ttft_ms": 3750.939,
+                    "duration_ms": 11244.315,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-04",
+                    "session_id": "593a6a93-6de7-4247-b7ab-77ac53f6a949",
+                    "request_id": "db48f285-8f55-4e45-b549-a510f6775670",
+                    "http_status": 200,
+                    "ttft_ms": 4241.082,
+                    "duration_ms": 10702.711,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-10",
+                    "session_id": "8ed21ba3-210d-4ec5-929a-520ebaf1a14b",
+                    "request_id": "d766671e-704e-487d-8bca-ae69595f25a3",
+                    "http_status": 200,
+                    "ttft_ms": 7558.111,
+                    "duration_ms": 12431.423,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-06",
+                    "session_id": "9273e8c7-248d-4e80-bff0-9e028e285e90",
+                    "request_id": "3d159c23-e42e-43b2-85b1-c97a40bd0af3",
+                    "http_status": 200,
+                    "ttft_ms": 638.024,
+                    "duration_ms": 7522.32,
+                    "status": "completed",
+                    "error_code": null
+                },
+                {
+                    "case_id": "dev-23",
+                    "session_id": "1a193ad3-4276-41fb-b829-152f5fb2d114",
+                    "request_id": "f1318bf3-72b6-406a-b936-4abda8123b76",
+                    "http_status": 200,
+                    "ttft_ms": 2034.661,
+                    "duration_ms": 4966.813,
+                    "status": "completed",
+                    "error_code": null
+                }
+            ],
+            "metrics": {
+                "requests": 10,
+                "errors": 0,
+                "error_rate": 0.0,
+                "median_ttft_ms": 4705.235500000001,
+                "median_duration_ms": 10973.512999999999
+            }
+        }
+    ]
+}
