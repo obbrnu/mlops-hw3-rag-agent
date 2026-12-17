@@ -82,13 +82,13 @@ def load_memories(
     connection: Connection,
     user_id: str,
     memory_ids: list[UUID],
-) -> dict[str, str]:
+) -> tuple[dict[str, str], set[UUID]]:
     if not memory_ids:
-        return {}
+        return {}, set()
 
     rows = connection.execute(
         """
-        SELECT memory_key, value
+        SELECT memory_id, memory_key, value
         FROM agent.memories
         WHERE user_id = %s
           AND memory_id = ANY(%s)
@@ -97,7 +97,9 @@ def load_memories(
         (user_id, memory_ids, memory_ids),
     ).fetchall()
 
-    return dict(rows)
+    memories = { key: value for _, key, value in rows }
+    used_ids = { memory_id for memory_id, _, _ in rows }
+    return memories, used_ids
 
 
 def search_memory_ids(
@@ -144,6 +146,6 @@ def search_memory(
     connection: Connection,
     user_id: str,
     query: str,
-) -> dict[str, str]:
+) -> tuple[dict[str, str], set[UUID]]:
     memory_ids = search_memory_ids(connection, user_id, query)
     return load_memories(connection, user_id, memory_ids)

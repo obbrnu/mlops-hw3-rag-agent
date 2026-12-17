@@ -40,20 +40,9 @@ def start_request(
                 user_id,
                 session_id,
                 question,
-                deadline_at,
-                memory_ids
+                deadline_at
             )
-            VALUES (
-                %s,
-                %s,
-                %s,
-                now() + make_interval(secs => %s),
-                ARRAY(
-                    SELECT memory_id
-                    FROM agent.memories
-                    WHERE user_id = %s
-                )
-            )
+            VALUES (%s, %s, %s, now() + make_interval(secs => %s))
             ON CONFLICT (user_id, session_id)
             WHERE status = 'running'
             DO NOTHING
@@ -64,7 +53,6 @@ def start_request(
                 session_id,
                 question,
                 timeout_seconds,
-                user_id,
             ),
         ).fetchone()
 
@@ -78,6 +66,8 @@ def finish_request(
     status: str,
     answer: str | None = None,
     error_code: str | None = None,
+    *,
+    memory_ids: list[UUID],
 ) -> bool:
     cursor = connection.execute(
         """
@@ -85,6 +75,7 @@ def finish_request(
         SET status = %s,
             answer = %s,
             error_code = %s,
+            memory_ids = %s::uuid[],
             finished_at = now()
         WHERE request_id = %s
           AND user_id = %s
@@ -94,6 +85,7 @@ def finish_request(
             status,
             answer,
             error_code,
+            memory_ids,
             request_id,
             user_id,
         ),
@@ -107,10 +99,10 @@ def get_history(
     user_id: str,
     session_id: str,
     limit: int,
-) -> list[tuple[str, str]]:
+) -> list[tuple[str, str, list[UUID]]]:
     rows = connection.execute(
         """
-        SELECT question, answer
+        SELECT question, answer, memory_ids
         FROM agent.requests
         WHERE user_id = %s
           AND session_id = %s

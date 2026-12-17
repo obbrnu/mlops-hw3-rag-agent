@@ -6,6 +6,7 @@ import re
 
 from contextlib import aclosing
 from pathlib import Path
+from uuid import UUID
 
 from nimbus.agent.errors import AgentError, ToolError
 from nimbus.agent.llm import config, stream_agent_step
@@ -49,12 +50,12 @@ def build_messages(
     user_id: str,
     question: str,
     session_id: str | None,
-) -> list[dict]:
+) -> tuple[list[dict], list[UUID]]:
     context = { "question": question }
     history = []
     try:
         with psycopg.connect(autocommit=True) as connection:
-            memories = search_memory(connection, user_id, question)
+            memories, memory_ids = search_memory(connection, user_id, question)
 
             if session_id:
                 history = get_history(
@@ -75,7 +76,8 @@ def build_messages(
             context["pending_ticket"] = draft
 
     messages = [{ "role": "system", "content": SYSTEM_PROMPT }]
-    for previous_question, answer in history:
+    for previous_question, answer, previous_ids in history:
+        memory_ids.update(previous_ids)
         messages.extend([
             { "role": "user", "content": previous_question },
             { "role": "assistant", "content": answer },
@@ -85,7 +87,7 @@ def build_messages(
         "content": json.dumps(context, ensure_ascii=False),
     })
 
-    return messages
+    return messages, list(memory_ids)
 
 
 async def run_agent(
@@ -104,7 +106,7 @@ async def run_agent(
         if user_id is None:
             user_id = await get_current_user(domain_client, token)
 
-        messages = await asyncio.to_thread(
+        messages, memory_ids = await asyncio.to_thread(
             build_messages,
             user_id,
             question,
@@ -129,8 +131,7 @@ async def run_agent(
                 if pending.strip():
                     yield { "type": "text", "text": pending }
 
-                yield {"type": "done"}
-                return
+                break
 
             if step >= max_calls:
                 raise AgentError("tool_call_limit")
@@ -185,8 +186,7 @@ async def run_agent(
                     "text": "Предложение обращения подготовлено. Для отправки требуется подтверждение.",
                 }
 
-                yield {"type": "done"}
-                return
+                break
 
             messages.append({
                 "role": "assistant",
@@ -198,6 +198,8 @@ async def run_agent(
                 "tool_call_id": call["id"],
                 "content": json.dumps(output["result"], ensure_ascii=False),
             })
+
+        yield { "type": "done", "memory_ids": memory_ids }
 
     except AgentError as error:
         yield { "type": "error", "code": str(error) }

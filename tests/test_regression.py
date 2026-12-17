@@ -11,6 +11,8 @@ from nimbus import seed
 from nimbus.agent.loop import build_messages
 from nimbus.agent.tools import prepare_ticket
 from nimbus.api.schemas import TicketDraft
+from nimbus.storage.memory import delete_memory, save_memory
+from nimbus.storage.sessions import finish_request, start_request
 from tools.eval_client import run_step
 from tools.eval_state import get_state, reset_state
 from tools.evaluate import load_cases
@@ -135,7 +137,7 @@ class RegressionTests(unittest.TestCase):
             self.assertEqual(saved["http_status"], 200)
 
             memory_id = saved["response"]["memory_id"]
-            messages = build_messages(
+            messages, _ = build_messages(
                 remember["user_id"],
                 question["text"],
                 question["session"],
@@ -148,7 +150,7 @@ class RegressionTests(unittest.TestCase):
                 remember["value"],
             )
 
-            foreign = build_messages(
+            foreign, _ = build_messages(
                 "boris",
                 question["text"],
                 question["session"],
@@ -165,13 +167,14 @@ class RegressionTests(unittest.TestCase):
             "nimbus.storage.memory.search_memory_ids",
             return_value=[UUID(memory_id)],
         ) as search:
-            messages = build_messages(
+            messages, ids = build_messages(
                 remember["user_id"],
                 question["text"],
                 question["session"],
             )
 
             search.assert_called_once()
+            self.assertEqual(ids, [])
 
             self.assertNotIn(remember["value"], str(messages))
 
@@ -211,17 +214,58 @@ class RegressionTests(unittest.TestCase):
             result = run_step(message, None, None, None)
             self.assertEqual(result["answer"], marker)
 
-            messages = build_messages(user_id, question["text"], session)
+            messages, _ = build_messages(user_id, question["text"], session)
 
             self.assertIn(marker, str(messages[1:-1]))
 
             deleted = run_step(delete, None, None, None)
             self.assertEqual(deleted["http_status"], 200)
 
-            messages = build_messages(user_id, question["text"], session)
+            messages, _ = build_messages(user_id, question["text"], session)
 
             self.assertNotIn(marker, str(messages))
             self.assertIn("Здравствуйте!", str(messages))
+
+
+    def test_memory_changed_during_request(self):
+        user_id = "alice"
+        session = "s1"
+        question = "Какая у меня ОС?"
+        vector = [1.0] * int(os.environ["EMBEDDING_DIM"])
+
+        with patch("nimbus.storage.memory.get_embeddings", return_value=[vector]):
+            save_memory(self.db, user_id, "note", "Другая заметка")
+            request_id = start_request(self.db, user_id, session, question, 90)
+            memory_id = save_memory(self.db, user_id, "os", "Linux")
+
+        with patch("nimbus.storage.memory.search_memory_ids", return_value=[memory_id]):
+            messages, ids = build_messages(user_id, question, session)
+
+        self.assertEqual(json.loads(messages[-1]["content"])["memory"], {"os": "Linux"})
+        self.assertEqual(ids, [memory_id])
+        saved = finish_request(
+            self.db,
+            user_id,
+            request_id,
+            "completed",
+            "Linux",
+            memory_ids=ids,
+        )
+        self.assertTrue(saved)
+
+        self.assertTrue(delete_memory(self.db, user_id, "note"))
+
+        with patch("nimbus.storage.memory.search_memory_ids", return_value=[]):
+            messages, ids = build_messages(user_id, "Повтори ответ", session)
+
+        self.assertEqual(messages[-2]["content"], "Linux")
+        self.assertEqual(ids, [memory_id])
+
+        self.assertTrue(delete_memory(self.db, user_id, "os"))
+        messages, ids = build_messages(user_id, "Повтори ответ", session)
+
+        self.assertEqual(ids, [])
+        self.assertEqual(messages[1:-1], [])
 
 
     def test_lost_response(self):

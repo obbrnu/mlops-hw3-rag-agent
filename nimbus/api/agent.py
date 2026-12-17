@@ -61,9 +61,9 @@ class ChatMessage(BaseModel):
     question: str = Field(min_length=1)
 
 
-def run_db(operation, *args):
+def run_db(operation, *args, **kwargs):
     with psycopg.connect() as connection:
-        return operation(connection, *args)
+        return operation(connection, *args, **kwargs)
 
 
 @app.get("/health")
@@ -265,6 +265,7 @@ async def stream_chat(
     trace: Trace,
 ):
     chunks = []
+    memory_ids = []
     status = "cancelled"
     error_code = "client_disconnected"
     try:
@@ -295,6 +296,7 @@ async def stream_chat(
                     raise AgentError(event["code"])
 
                 if event["type"] == "done":
+                    memory_ids = event["memory_ids"]
                     break
 
                 if event["type"] == "text":
@@ -341,6 +343,7 @@ async def stream_chat(
                     status,
                     answer,
                     error_code,
+                    memory_ids=memory_ids,
                 ),
             )
 
